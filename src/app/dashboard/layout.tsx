@@ -1,0 +1,121 @@
+
+'use client';
+
+import {
+  LayoutDashboard,
+  Calendar,
+  Users,
+  MessageSquare,
+  Activity,
+  BookMarked,
+} from 'lucide-react';
+import { DashboardHeader } from '@/components/dashboard/dashboard-header';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
+import { useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { InstallPwaDialog } from '@/components/dashboard/install-pwa-dialog';
+import { useFcm } from '@/hooks/use-fcm';
+
+const BottomNavBar = () => {
+  const pathname = usePathname();
+  const { userData, loading } = useAuth();
+
+  if (loading) {
+    return (
+        <div className="fixed bottom-0 left-0 z-50 w-full h-16 border-t border-border bg-muted">
+            <div className="grid h-full max-w-lg grid-cols-5 mx-auto">
+                {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-full w-full" />)}
+            </div>
+        </div>
+    );
+  }
+
+  const allMenuItems = [
+    { href: '/dashboard', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
+    { href: '/dashboard/events', icon: <Calendar size={20} />, label: 'Events' },
+    { href: '/dashboard/announcements', icon: <MessageSquare size={20} />, label: 'Notices' },
+    { href: '/dashboard/resources', icon: <BookMarked size={20} />, label: 'Resources' },
+    { href: '/dashboard/activity', icon: <Activity size={20} />, label: 'Activity' },
+    ...(userData?.role === 'admin' ? [{ href: '/dashboard/manage-users', icon: <Users size={20} />, label: 'Users' }] : []),
+  ];
+
+  return (
+    <div className="fixed bottom-0 left-0 z-50 w-full h-16 border-t border-border bg-primary">
+      <div 
+        className="grid h-full max-w-lg mx-auto font-medium"
+        style={{ gridTemplateColumns: `repeat(${allMenuItems.length}, minmax(0, 1fr))` }}
+      >
+        {allMenuItems.map(item => (
+           <Link key={item.href} href={item.href} className={`inline-flex flex-col items-center justify-center px-5 group ${pathname === item.href ? 'text-white font-bold' : 'text-primary-foreground/70 hover:text-primary-foreground'}`}>
+            {item.icon}
+            <span className="text-xs">{item.label}</span>
+        </Link>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const LoadingScreen = () => {
+  return (
+    <div className="flex flex-col min-h-screen">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
+        <Skeleton className="h-8 w-[320px]" />
+        <div className="flex items-center gap-2 ml-auto">
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <Skeleton className="h-8 w-8 rounded-full" />
+        </div>
+      </header>
+      <main className="flex-1 p-4 md:p-6 lg:p-8 mb-16">
+        <Skeleton className="h-64 w-full" />
+      </main>
+      <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-muted border-t border-border">
+          <div className="grid h-full max-w-lg grid-cols-5 mx-auto">
+              <Skeleton className="h-full w-full" />
+              <Skeleton className="h-full w-full" />
+              <Skeleton className="h-full w-full" />
+              <Skeleton className="h-full w-full" />
+              <Skeleton className="h-full w-full" />
+          </div>
+      </div>
+    </div>
+  );
+}
+
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  useFcm();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
+    }
+  }, [user, loading, router]);
+  
+  if (loading) {
+    return <LoadingScreen />;
+  }
+  
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      <DashboardHeader />
+      <main className="flex-1 p-4 md:p-6 lg:p-8 mb-16">
+        {children}
+      </main>
+      <BottomNavBar />
+      <InstallPwaDialog />
+    </div>
+  );
+}
